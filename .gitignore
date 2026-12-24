@@ -1,0 +1,8 @@
+# Customer-specific modules: kept out of the repository.
+# The folder itself is kept (Custom_Modules/.gitkeep) so the tool finds it.
+Custom_Modules/*
+!Custom_Modules/.gitkeep
+
+# Local configuration (domain/user/app JSON files) is not synchronized.
+# The folder itself is kept (input/.gitkeep) so the tool can write its files.
+input/*.json

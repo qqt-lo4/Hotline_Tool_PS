@@ -1,0 +1,1 @@
+Set-Alias -Name "Connect-IMCDeviceLocation" -Value "Connect-HPEIMC_GUI"
