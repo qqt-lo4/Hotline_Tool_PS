@@ -128,7 +128,7 @@ function Invoke-YesNoCLIDialog {
         Module: CLIDialog
         Author: Loïc Ade
         Created: 2025-10-20
-        Version: 1.1.0
+        Version: 1.2.0
         Dependencies: New-CLIDialogText, New-CLIDialogSpace, New-CLIDialogButton, New-CLIDialogObjectsRow, New-CLIDialog, Invoke-CLIDialog
 
         This function is a high-level convenience wrapper around New-CLIDialog. It simplifies
@@ -167,6 +167,12 @@ function Invoke-YesNoCLIDialog {
         - Can be used directly in if/switch statements
 
         CHANGELOG:
+
+        Version 1.2.0 - 2026-12-13 - Loïc Ade
+            - Added -InputObject: a hashtable, ordered dictionary or PSCustomObject
+              displayed as read-only properties above the question (order kept,
+              array values on separate lines, SecureString and PSCredential masked)
+            - Added -InputObjectHeader: title of the separator above the object
 
         Version 1.1.0 - 2026-04-04 - Loïc Ade
             - Added theme support via Get-CLIDialogTheme for default colors
