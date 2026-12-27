@@ -126,11 +126,11 @@ Each folder of `Project_Modules\` is a module that adds menu rows and properties
 | Module | Adds |
 | --- | --- |
 | AD | User, computer and group views; Edit (enable/disable, unlock, password, expiration, manager, group members); locked-out events |
-| ADPrimaryUser | Primary users (computer) and primary devices (user) stored in AD (`msDS-PrimaryComputer`): display, add, remove |
+| ADPrimaryUser | Primary users (computer) and primary devices (user) stored in AD (`msDS-PrimaryComputer`): display, add, remove. Requires AD. |
 | SCCMPrimaryUser | Primary user (computer) and primary devices (user) read from the SCCM API |
 | SCCMRemoteControl | Run SCCM Remote Control (needs only the SCCM console, not the API) |
 | LAPS | Show LAPS password, password history, change of expiration |
-| TrellixOnPrem | Find Endpoint in → Trellix ePO On-Prem; ePO system info, protection status, policies, custom properties, client tasks, open in browser; Find custom object |
+| TrellixOnPrem | Find Endpoint in → Trellix ePO On-Prem; ePO system info, protection status, policies, custom properties, client tasks, open in browser; Find custom object. Requires McAfee. |
 | McAfee | Agent actions used by TrellixOnPrem (force agent communication, custom property) |
 | CheckPointEPSOnPrem | Find Endpoint in → Check Point EPM On-Prem; endpoint info and policies |
 | IMC | Find Endpoint in → IMC; device location by IP or MAC; VLAN change |
@@ -150,7 +150,13 @@ Each folder of `Project_Modules\` is a module that adds menu rows and properties
 
 The choice is saved in the `Modules` section of the domain file, so it applies to every operator of the domain. To set a module's state by hand, edit that section and restart the tool.
 
-Disabling `McAfee` breaks the TrellixOnPrem "Force Agent communication" action, which calls a McAfee module function. Keep both enabled together.
+Some modules require another one, for instance `ADPrimaryUser` requires `AD`:
+
+- A module whose required module is disabled is not loaded, whatever its own state. The module screen shows it as `[ ] ADPrimaryUser (requires AD)`, and selecting it is refused.
+- Disabling `AD` also unloads `ADPrimaryUser`. Only `AD` is saved as disabled.
+- Enabling `AD` again also reloads `ADPrimaryUser`, as long as it is still enabled in the configuration.
+
+`TrellixOnPrem` requires `McAfee`, which provides its agent actions (force agent communication, custom property): disabling `McAfee` also unloads `TrellixOnPrem`.
 
 ### Customer modules
 
@@ -371,9 +377,30 @@ function Connect-ADUserToBadge {
 
 The tool asks once per session, pre-fills `Apps.MyCompanyAPI` from the configuration and saves the server, port and user name on exit.
 
+To change AD objects, reuse the `ADRW` connection of the `AD` module (`Get-ConnectionInfo -Name "ADRW"`) and declare `AD` as required.
+
+### Requiring another module
+
+A module that needs another Hotline_tool module, to call its functions or reuse its connection, declares it in its manifest:
+
+```powershell
+# MyModule.psd1
+@{
+    # ... RootModule, GUID, etc.
+    PrivateData = @{
+        HotlineTool = @{
+            RequiredProjectModules = @('AD')
+        }
+    }
+}
+```
+
+The tool then loads the required modules first, does not load the module when one of them is disabled, and unloads it when one of them is disabled at runtime (see [Enabling and disabling a module](#enabling-and-disabling-a-module)). A required module that does not exist, or a circular requirement, raises a warning at startup. PowerShell's own `RequiredModules` key is not used: it would look for the module in `PSModulePath`, not in the tool's folders.
+
 ### Rules
 
-- **Reusable code goes in a library.** Put API calls and data logic in a UDF library or your own PowerShell module; keep the Hotline_tool module to menus, properties, views and `_GUI` functions. A module must not call a function of another `Project_Modules` module, because that module can be disabled at runtime.
+- **Reusable code goes in a library.** Put API calls and data logic in a UDF library or your own PowerShell module; keep the Hotline_tool module to menus, properties, views and `_GUI` functions.
+- **Declare the modules you call.** A module may call a function of another Hotline_tool module only if it declares that module as required (see [Requiring another module](#requiring-another-module)); otherwise the call fails when that module is disabled.
 - **Unique names.** Function names, button names and property names must not clash with another loaded module, unless you mean to replace an entry.
 - **PowerShell 5.1.** Test with `powershell.exe`, not only `pwsh`, and avoid .NET Core-only APIs.
 - **Registration only in `_Menu.ps1`, `_Properties.ps1` and `_Types.ps1`.** The tool records which module registered each entry, so it can remove them when the module is disabled.

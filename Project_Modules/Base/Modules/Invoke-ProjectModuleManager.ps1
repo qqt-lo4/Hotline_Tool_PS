@@ -14,7 +14,10 @@ function Invoke-ProjectModuleManager {
             $hButton = if ($oModule.Loaded) {
                 @{ Text = "[x] $($oModule.Name)"; ForegroundColor = [System.ConsoleColor]::Green }
             } else {
-                @{ Text = "[ ] $($oModule.Name)"; ForegroundColor = [System.ConsoleColor]::DarkGray }
+                # Say why a module cannot be loaded right now.
+                $aMissing = @($oModule.Requires | Where-Object { -not (Get-Module -Name $_) })
+                $sSuffix = if ($aMissing.Count -gt 0) { " (requires $($aMissing -join ', '))" } else { "" }
+                @{ Text = "[ ] $($oModule.Name)$sSuffix"; ForegroundColor = [System.ConsoleColor]::DarkGray }
             }
             $aDialogRows += New-CLIDialogButton @hButton -Object $sbToggle -AddNewLine
         }
@@ -52,11 +55,13 @@ function Switch-ProjectModule {
     $oModule = Get-ProjectModule -Name $Name
     try {
         if ($oModule.Loaded) {
-            Disable-ProjectModule -Name $Name
-            Write-Host "Module $Name disabled" -ForegroundColor DarkYellow
+            $aAlong = @(Disable-ProjectModule -Name $Name)
+            $sAlong = if ($aAlong.Count -gt 0) { " (also unloaded: $($aAlong -join ', '))" } else { "" }
+            Write-Host "Module $Name disabled$sAlong" -ForegroundColor DarkYellow
         } else {
-            Enable-ProjectModule -Name $Name
-            Write-Host "Module $Name enabled" -ForegroundColor Green
+            $aAlong = @(Enable-ProjectModule -Name $Name)
+            $sAlong = if ($aAlong.Count -gt 0) { " (also loaded: $($aAlong -join ', '))" } else { "" }
+            Write-Host "Module $Name enabled$sAlong" -ForegroundColor Green
         }
     } catch {
         Write-Host "Module $Name : $($_.Exception.Message)" -ForegroundColor Red

@@ -9,4 +9,11 @@
     CmdletsToExport   = @()
     VariablesToExport = @()
     AliasesToExport   = '*'
+    # Project modules this module needs (see Get-ProjectModuleRequirement): not
+    # loaded, and unloaded at runtime, when one of them is disabled.
+    PrivateData       = @{
+        HotlineTool = @{
+            RequiredProjectModules = @('AD')
+        }
+    }
 }

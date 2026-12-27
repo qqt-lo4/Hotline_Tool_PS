@@ -9,4 +9,11 @@
     CmdletsToExport   = @()
     VariablesToExport = @()
     AliasesToExport   = '*'
+    # Project modules this module needs (see Get-ProjectModuleRequirement): the
+    # agent actions (force communication, custom property) come from McAfee.
+    PrivateData       = @{
+        HotlineTool = @{
+            RequiredProjectModules = @('McAfee')
+        }
+    }
 }

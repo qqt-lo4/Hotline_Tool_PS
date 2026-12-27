@@ -102,15 +102,21 @@ $iModulesTotal = 1 + $aModuleDirs.Count
 Write-LoadProgress 'Base' -Step 1 -Total $iModulesTotal -SecondHalf
 Import-Module "$PSScriptRoot\Project_Modules\Base" -Force -WarningAction SilentlyContinue
 
-for ($iModule = 0; $iModule -lt $aModuleDirs.Count; $iModule++) {
-    $oModuleDir = $aModuleDirs[$iModule]
-    Write-LoadProgress $oModuleDir.Name -Step ($iModule + 2) -Total $iModulesTotal -SecondHalf
-    if (Test-ScriptModuleEnabled -Name $oModuleDir.Name) {
-        Import-Module $oModuleDir.FullName -Force -WarningAction SilentlyContinue
+# Load plan (Base): a module loads when it is enabled and every module it
+# declares in RequiredProjectModules loads too; required modules come first.
+$aModulePlan = @(Resolve-ProjectModuleLoadPlan -ModuleDir $aModuleDirs)
+for ($iModule = 0; $iModule -lt $aModulePlan.Count; $iModule++) {
+    $oPlan = $aModulePlan[$iModule]
+    Write-LoadProgress $oPlan.Name -Step ($iModule + 2) -Total $iModulesTotal -SecondHalf
+    if ($oPlan.Load) {
+        Import-Module $oPlan.Directory.FullName -Force -WarningAction SilentlyContinue
     } else {
+        if ($oPlan.Reason -like "*not found*" -or $oPlan.Reason -eq "circular requirement") {
+            Write-Warning "Module $($oPlan.Name) not loaded: $($oPlan.Reason)"
+        }
         # Still loaded by a previous run in this session: unload it.
-        $sPath = $oModuleDir.FullName
-        Get-Module -Name $oModuleDir.Name | Where-Object { $_.ModuleBase.TrimEnd('\') -eq $sPath } | Remove-Module -Force
+        $sPath = $oPlan.Directory.FullName
+        Get-Module -Name $oPlan.Name | Where-Object { $_.ModuleBase.TrimEnd('\') -eq $sPath } | Remove-Module -Force
     }
 }
 
@@ -196,6 +202,8 @@ connection to Trellix was done before
 - Modules can be enabled/disabled at runtime from the Advanced menu, without
 restart; the choice is saved in the Modules section of the domain config file
 - Disabling a module restores the buttons and properties it had replaced
+- Modules can require other modules (RequiredProjectModules in their manifest):
+loaded after them, not loaded and unloaded at runtime when one is disabled
 - Added CustomModulesPaths config entry to load modules from other folders
 - Split the SCCM module into SCCMPrimaryUser and SCCMRemoteControl
 - Added ADPrimaryUser module: primary users and primary computers stored in
