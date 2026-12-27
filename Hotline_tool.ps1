@@ -5,49 +5,56 @@
     [string]$CustomModules
 )
 
-$iModulesCount = 16
-$i = 0
-
 #region Includes
-Write-Progress -Activity "Loading script modules" -Status "PSSomeActiveDirectoryThings" -PercentComplete (($($i++; $i) / $iModulesCount) * 100)
-Import-Module $PSScriptRoot\UDF\PSSomeActiveDirectoryThings -Force
-Write-Progress -Activity "Loading script modules" -Status "PSSomeAPIThings" -PercentComplete (($($i++; $i) / $iModulesCount) * 100)
-Import-Module $PSScriptRoot\UDF\PSSomeAPIThings -Force
-Write-Progress -Activity "Loading script modules" -Status "PSSomeAppsThings" -PercentComplete (($($i++; $i) / $iModulesCount) * 100)
-Import-Module $PSScriptRoot\UDF\PSSomeAppsThings -Force -WarningAction SilentlyContinue
-Write-Progress -Activity "Loading script modules" -Status "PSSomeAuthThings" -PercentComplete (($($i++; $i) / $iModulesCount) * 100)
-Import-Module $PSScriptRoot\UDF\PSSomeAuthThings -Force
-Write-Progress -Activity "Loading script modules" -Status "PSSomeCheckPointEPMThings" -PercentComplete (($($i++; $i) / $iModulesCount) * 100)
-Import-Module $PSScriptRoot\UDF\PSSomeCheckPointEPMThings -Force -WarningAction SilentlyContinue
-Write-Progress -Activity "Loading script modules" -Status "PSSomeCoreThings" -PercentComplete (($($i++; $i) / $iModulesCount) * 100)
-Import-Module $PSScriptRoot\UDF\PSSomeCoreThings -Force
-Write-Progress -Activity "Loading script modules" -Status "PSSomeDataThings" -PercentComplete (($($i++; $i) / $iModulesCount) * 100)
-Import-Module $PSScriptRoot\UDF\PSSomeDataThings -Force
-Write-Progress -Activity "Loading script modules" -Status "PSSomeEngineThings" -PercentComplete (($($i++; $i) / $iModulesCount) * 100)
-Import-Module $PSScriptRoot\UDF\PSSomeEngineThings -Force -WarningAction SilentlyContinue
-Write-Progress -Activity "Loading script modules" -Status "PSSomeCLIThings" -PercentComplete (($($i++; $i) / $iModulesCount) * 100)
-Import-Module $PSScriptRoot\UDF\PSSomeCLIThings -Force
-Write-Progress -Activity "Loading script modules" -Status "PSSomeHPEIMCThings" -PercentComplete (($($i++; $i) / $iModulesCount) * 100)
-Import-Module $PSScriptRoot\UDF\PSSomeHPEIMCThings -Force
-Write-Progress -Activity "Loading script modules" -Status "PSSomeKnownAppsThings" -PercentComplete (($($i++; $i) / $iModulesCount) * 100)
-Import-Module $PSScriptRoot\UDF\PSSomeKnownAppsThings -Force
-Write-Progress -Activity "Loading script modules" -Status "PSSomeTrellixThings" -PercentComplete (($($i++; $i) / $iModulesCount) * 100)
-Import-Module $PSScriptRoot\UDF\PSSomeTrellixThings -Force -WarningAction SilentlyContinue
-Write-Progress -Activity "Loading script modules" -Status "PSSomeNetworkThings" -PercentComplete (($($i++; $i) / $iModulesCount) * 100)
-Import-Module $PSScriptRoot\UDF\PSSomeNetworkThings -Force
-Write-Progress -Activity "Loading script modules" -Status "PSSomeSCCMThings" -PercentComplete (($($i++; $i) / $iModulesCount) * 100)
-Import-Module $PSScriptRoot\UDF\PSSomeSCCMThings -Force
-Write-Progress -Activity "Loading script modules" -Status "PSSomeSystemThings" -PercentComplete (($($i++; $i) / $iModulesCount) * 100)
-Import-Module $PSScriptRoot\UDF\PSSomeSystemThings -Force -WarningAction SilentlyContinue
-Write-Progress -Activity "Loading script modules" -Status "PSSomeSeleniumThings" -PercentComplete (($($i++; $i) / $iModulesCount) * 100)
-Import-Module $PSScriptRoot\UDF\PSSomeSeleniumThings -Force
+# Shared libraries, loaded in this order from the UDF folder.
+$aUDFModules = @(
+    'PSSomeActiveDirectoryThings'
+    'PSSomeAPIThings'
+    'PSSomeAppsThings'
+    'PSSomeAuthThings'
+    'PSSomeCheckPointEPMThings'
+    'PSSomeCoreThings'
+    'PSSomeDataThings'
+    'PSSomeEngineThings'
+    'PSSomeCLIThings'
+    'PSSomeHPEIMCThings'
+    'PSSomeKnownAppsThings'
+    'PSSomeTrellixThings'
+    'PSSomeNetworkThings'
+    'PSSomeSCCMThings'
+    'PSSomeSystemThings'
+    'PSSomeSeleniumThings'
+)
+
+# One progress bar, in two halves: 0-50% for the UDF libraries (a fixed list),
+# 50-100% for the module folders, which are only known once the configuration
+# is read (enabled modules, CustomModulesPaths) and Custom_Modules is scanned.
+function Write-LoadProgress {
+    Param(
+        [Parameter(Mandatory, Position = 0)]
+        [string]$Status,
+        [Parameter(Mandatory)]
+        [int]$Step,
+        [Parameter(Mandatory)]
+        [int]$Total,
+        [switch]$SecondHalf
+    )
+    $iPercent = [int](($Step / [Math]::Max(1, $Total)) * 50)
+    if ($SecondHalf) { $iPercent += 50 }
+    Write-Progress -Activity "Loading script modules" -Status $Status -PercentComplete ([Math]::Min(100, $iPercent))
+}
+
+for ($iModule = 0; $iModule -lt $aUDFModules.Count; $iModule++) {
+    $sModule = $aUDFModules[$iModule]
+    Write-LoadProgress $sModule -Step ($iModule + 1) -Total $aUDFModules.Count
+    Import-Module "$PSScriptRoot\UDF\$sModule" -Force -WarningAction SilentlyContinue
+}
 
 # ----- Configuration (needed before loading the optional project modules) -----
-Write-Progress -Activity "Loading script modules" -Status "Configuration"
 $Global:Config = Get-UserAndAppScriptConfig
 $Global:ConnectionInfo = @{}
 
-# ----- Project modules -----
+# ----- Project and custom modules -----
 #   Base is the framework and is always loaded. Every other Project_Modules folder,
 # every Custom_Modules folder and every module of the folders listed in the
 # CustomModulesPaths config entry, is loaded unless explicitly disabled in
@@ -57,45 +64,12 @@ $Global:ConnectionInfo = @{}
 # Project_Modules modules can also be enabled/disabled at runtime from the
 # Advanced menu (Invoke-ProjectModuleManager): the choice is saved in the
 # Modules section of the domain config file.
-Write-Progress -Activity "Loading script modules" -Status "Project modules"
-# The menu/property registries are global variables: when the script is run
-# again in the same PowerShell session they still hold the previous run's
-# entries, including those of a module disabled since. Start from empty
-# registries so only the modules loaded below contribute.
-Clear-CLIMenuRegistry
-Clear-CLIPropertyRegistry
-Import-Module $PSScriptRoot\Project_Modules\Base -Force -WarningAction SilentlyContinue
 
-# Imports every enabled module folder found under $Path, and unloads the
-# disabled ones still loaded by a previous run in this session.
-function Import-ScriptModuleFolder {
-    Param(
-        [Parameter(Mandatory, Position = 0)]
-        [string]$Path,
-        [string[]]$Exclude = @()
-    )
-    Get-ChildItem $Path -Directory |
-        Where-Object { $_.Name -notin $Exclude } |
-        ForEach-Object {
-            if (Test-ScriptModuleEnabled -Name $_.Name) {
-                Import-Module $_.FullName -Force -WarningAction SilentlyContinue
-            } else {
-                $sPath = $_.FullName
-                Get-Module -Name $_.Name | Where-Object { $_.ModuleBase.TrimEnd('\') -eq $sPath } | Remove-Module -Force
-            }
-        }
-}
-
-Import-ScriptModuleFolder -Path $PSScriptRoot\Project_Modules -Exclude 'Base'
-
-# Custom modules: the Custom_Modules folder (or the -CustomModules parameter),
-# then every folder listed in the CustomModulesPaths config entry (a string or
-# an array; environment variables are expanded, relative paths are resolved
+# Folders holding custom modules: Custom_Modules (or the -CustomModules
+# parameter), then every folder of the CustomModulesPaths config entry (a string
+# or an array; environment variables are expanded, relative paths are resolved
 # from the script folder).
-$sCustomModulesDir = Get-ScriptDir -CustomModules
-if (Test-Path $sCustomModulesDir) {
-    Import-ScriptModuleFolder -Path $sCustomModulesDir
-}
+$aCustomModulesRoots = @(Get-ScriptDir -CustomModules)
 foreach ($sConfigPath in @($Global:Config.CustomModulesPaths)) {
     if ([string]::IsNullOrWhiteSpace($sConfigPath)) { continue }
     $sDir = [System.Environment]::ExpandEnvironmentVariables($sConfigPath)
@@ -103,18 +77,49 @@ foreach ($sConfigPath in @($Global:Config.CustomModulesPaths)) {
         $sDir = Join-Path $PSScriptRoot $sDir
     }
     if (Test-Path -Path $sDir -PathType Container) {
-        Import-ScriptModuleFolder -Path $sDir
+        $aCustomModulesRoots += $sDir
     } else {
         Write-Warning "CustomModulesPaths: folder not found: '$sDir'"
     }
 }
 
-Write-Progress -Activity "Loading script modules" -Status "Loading end" -PercentComplete 100 -Completed
+# Every module folder, in load order: project modules, then custom modules.
+$aModuleDirs = @(Get-ChildItem -Path "$PSScriptRoot\Project_Modules" -Directory | Where-Object { $_.Name -ne 'Base' })
+foreach ($sRoot in $aCustomModulesRoots) {
+    if (Test-Path -Path $sRoot -PathType Container) {
+        $aModuleDirs += @(Get-ChildItem -Path $sRoot -Directory)
+    }
+}
+
+# The menu/property registries are global variables: when the script is run
+# again in the same PowerShell session they still hold the previous run's
+# entries, including those of a module disabled since. Start from empty
+# registries so only the modules loaded below contribute.
+Clear-CLIMenuRegistry
+Clear-CLIPropertyRegistry
+# Base first, then every module folder: the second half of the progress bar.
+$iModulesTotal = 1 + $aModuleDirs.Count
+Write-LoadProgress 'Base' -Step 1 -Total $iModulesTotal -SecondHalf
+Import-Module "$PSScriptRoot\Project_Modules\Base" -Force -WarningAction SilentlyContinue
+
+for ($iModule = 0; $iModule -lt $aModuleDirs.Count; $iModule++) {
+    $oModuleDir = $aModuleDirs[$iModule]
+    Write-LoadProgress $oModuleDir.Name -Step ($iModule + 2) -Total $iModulesTotal -SecondHalf
+    if (Test-ScriptModuleEnabled -Name $oModuleDir.Name) {
+        Import-Module $oModuleDir.FullName -Force -WarningAction SilentlyContinue
+    } else {
+        # Still loaded by a previous run in this session: unload it.
+        $sPath = $oModuleDir.FullName
+        Get-Module -Name $oModuleDir.Name | Where-Object { $_.ModuleBase.TrimEnd('\') -eq $sPath } | Remove-Module -Force
+    }
+}
+
+Write-Progress -Activity "Loading script modules" -Completed
 #endregion Includes
 
 #region script info
 #scriptType=standard
-#scriptVersion=2.3
+#scriptVersion=3.0
 #endregion script info
 
 #region usage
@@ -183,11 +188,22 @@ connection to Trellix was done before
 2.3: 
 - Changed to modules instead of files imported one by one
 - Added progress bar
-3.0:
+3.0: First public release
 - Changed to modules :
  --> menus are loaded dynamically
  --> Modules can be disabled
  --> Allows customization (hotline modules depending on customers)
+- Modules can be enabled/disabled at runtime from the Advanced menu, without
+restart; the choice is saved in the Modules section of the domain config file
+- Disabling a module restores the buttons and properties it had replaced
+- Added CustomModulesPaths config entry to load modules from other folders
+- Split the SCCM module into SCCMPrimaryUser and SCCMRemoteControl
+- Added ADPrimaryUser module: primary users and primary computers stored in
+AD (msDS-PrimaryComputer), with add and remove
+- Single progress bar for libraries and modules
+- Corrected "<App> is an unknown app for this script" for SCCM and ADRW
+- Corrected disabled modules still showing after a restart in the same console
+- Customer-specific content removed from the repository; README written
 #>
 #endregion Release notes
 

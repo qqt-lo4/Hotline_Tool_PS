@@ -1,15 +1,12 @@
 # ---------------------------------------------------------------------------
-# Menu registration for the SCCM module.
-# Contributes the "SCCM" rows to the ADComputer and ADUser menus. Not loading
-# SCCM (or disabling it in the config) removes these rows entirely.
+# Menu registration for the SCCMPrimaryUser module.
+# Contributes the primary user / primary devices buttons, read from the SCCM
+# API, to the "SCCM" rows of the ADComputer and ADUser menus. The Remote
+# Control button of the same row comes from the SCCMRemoteControl module.
 # ---------------------------------------------------------------------------
 
 # --- ADComputer ---
-Register-CLIMenuButton -Type "ADComputer" -Function "" -MenuRow "SCCM" `
-    -Name "ADComputer.SCCM.RemoteControl" -Text "Run SCCM &Remote Control" `
-    -Object { Invoke-SCCMRemoteControl_GUI $args[0] }
-
-Register-CLIMenuButton -Type "ADComputer" -Function "" -MenuRow "SCCM" `
+Register-CLIMenuButton -Type "ADComputer" -Function "" -MenuRow "SCCM" -Order 20 `
     -Name "ADComputer.SCCM.PrimaryUser" -Text "Go to primary &user" `
     -Object { Show-CLIDialogObject $args[0] "SCCM Primary User" }
 

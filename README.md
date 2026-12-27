@@ -1,6 +1,6 @@
 # Hotline_tool
 
-Hotline_tool (version 2.3) is a PowerShell console that gives hotline teams a single entry point to Active Directory objects: users, computers and groups.
+Hotline_tool (version 3.0, first public release) is a PowerShell console that gives hotline teams a single entry point to Active Directory objects: users, computers and groups.
 
 From a displayed object, the operator jumps to the connected tools: SCCM, Trellix ePO On-Prem, Check Point EPM On-Prem, LAPS, HPE IMC, plus network and remote administration tools.
 
@@ -33,7 +33,7 @@ External tools are optional. Without one, only the matching button fails.
 Required rights depend on the action:
 
 - **AD read**: the operator's own session account is enough.
-- **AD write** (enable/disable, unlock, password reset, group members, manager, expiration): a delegated account, asked for on the first such action (application `ADRW`).
+- **AD write** (enable/disable, unlock, password reset, group members, manager, expiration, primary computers): a delegated account, asked for on the first such action (application `ADRW`).
 - **LAPS, SCCM, Trellix ePO, Check Point EPM, HPE IMC**: an account allowed on each tool, asked for on first use.
 
 ## Folder layout and installation
@@ -46,7 +46,7 @@ Hotline_tool\
 ├── UDF\                    Shared libraries (PSSome*Things), always loaded
 ├── Project_Modules\        Feature modules, can be switched on/off from the Advanced menu
 │   ├── Base\               UI core, always loaded
-│   ├── AD, SCCM, LAPS, TrellixOnPrem, McAfee, CheckPointEPSOnPrem, IMC,
+│   ├── AD, ADPrimaryUser, SCCMPrimaryUser, SCCMRemoteControl, LAPS, TrellixOnPrem, McAfee, CheckPointEPSOnPrem, IMC,
 │   └── Network, DNS, Nmap, Programs, RemoteConnection, Sessions, Aruba_Instant, Wifi_Finder
 ├── Custom_Modules\         Customer-specific modules (not in the repository)
 ├── input\                  JSON configuration files
@@ -107,7 +107,7 @@ Sample domain file:
     "McAfee": { "Server": "srv-epo", "Port": "8443" }
   },
   "Modules": {
-    "SCCM": false,
+    "SCCMPrimaryUser": false,
     "CheckPointEPSOnPrem": false
   },
   "CustomModulesPaths": [
@@ -126,7 +126,9 @@ Each folder of `Project_Modules\` is a module that adds menu rows and properties
 | Module | Adds |
 | --- | --- |
 | AD | User, computer and group views; Edit (enable/disable, unlock, password, expiration, manager, group members); locked-out events |
-| SCCM | Run SCCM Remote Control and primary user (computer); primary devices (user) |
+| ADPrimaryUser | Primary users (computer) and primary devices (user) stored in AD (`msDS-PrimaryComputer`): display, add, remove |
+| SCCMPrimaryUser | Primary user (computer) and primary devices (user) read from the SCCM API |
+| SCCMRemoteControl | Run SCCM Remote Control (needs only the SCCM console, not the API) |
 | LAPS | Show LAPS password, password history, change of expiration |
 | TrellixOnPrem | Find Endpoint in → Trellix ePO On-Prem; ePO system info, protection status, policies, custom properties, client tasks, open in browser; Find custom object |
 | McAfee | Agent actions used by TrellixOnPrem (force agent communication, custom property) |
@@ -342,7 +344,7 @@ function Get-ADUser-Badge_ObjectContent {
 }
 ```
 
-`Project_Modules\SCCM` is a small complete example: buttons on two types, two table views with `-Empty` markers, a connection step and its `Get-SCCM_RequiredConnectionInfo`.
+`Project_Modules\SCCMPrimaryUser` is a small complete example: buttons on two types, two table views with `-Empty` markers, a connection step and its `Get-SCCM_RequiredConnectionInfo`.
 
 ### Connecting to an external application
 

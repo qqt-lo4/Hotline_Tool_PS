@@ -1,9 +1,9 @@
 @{
-    RootModule        = 'SCCM.psm1'
+    RootModule        = 'SCCMRemoteControl.psm1'
     ModuleVersion     = '1.0.0'
-    GUID              = '7d634479-a30b-4288-b7b6-541bd29cc90c'
+    GUID              = '5cd688ed-e1ed-42c9-b008-5b10ad27d66d'
     Author            = 'Loic Ade'
-    Description       = 'Hotline_tool project module: SCCM.'
+    Description       = 'Hotline_tool project module: SCCM Remote Control (CmRcViewer).'
     PowerShellVersion = '5.1'
     FunctionsToExport = '*'
     CmdletsToExport   = @()

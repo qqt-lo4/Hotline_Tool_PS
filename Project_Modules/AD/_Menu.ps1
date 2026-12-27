@@ -3,7 +3,7 @@
 # Declares this module's menu buttons in the global registry at load time.
 # Migrated types: ADGroup, ADComputer, ADUser, ADUser views (Manager /
 # ManagedObjects / ManagedUsers), ADObject (MemberOf), ADUserLockedOutEvent.
-# Cross-module contributions (SCCM, Sessions, custom modules) live in those modules.
+# Cross-module contributions (SCCMPrimaryUser, SCCMRemoteControl, ADPrimaryUser, Sessions, custom modules) live in those modules.
 # ---------------------------------------------------------------------------
 
 # ===== ADGroup (base) =====
