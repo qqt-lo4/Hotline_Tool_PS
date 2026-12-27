@@ -190,7 +190,7 @@ The operator types an object at the search prompt and lands on that object's scr
 An object screen has three parts:
 
 1. **Header and properties**: the object's name and type, then its main attributes (for a computer: LDAP path, principal name, IP addresses, description, OS, creation date).
-2. **Action rows**: one row per topic, each filled by the loaded modules (Display, Edit, LAPS, Windows tools, Remote admin, SCCM, Find Endpoint in…).
+2. **Action rows**: one row per topic, each filled by the loaded modules (Display, Edit, AD primary users, LAPS, Windows tools, Remote admin, SCCM, Find Endpoint in…).
 3. **Footer**: **Refresh** reloads the object; **Go to** offers Back, Search for another object, Advanced menu and Exit.
 
 The **Advanced menu** holds the maintenance screens:

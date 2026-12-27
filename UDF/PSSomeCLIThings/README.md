@@ -31,7 +31,7 @@ Build interactive CLI dialogs with textboxes, buttons, checkboxes, radio buttons
 | Function | Description |
 |---|---|
 | `Invoke-CLIDialog` | Primary entry point for displaying and interacting with dialogs. Supports simple display, validation loops, and execution mode for nested menus/wizards. |
-| `Invoke-YesNoCLIDialog` | Convenience function for Yes/No/Cancel confirmation dialogs with customizable button text, layouts, and keyboard shortcuts. |
+| `Invoke-YesNoCLIDialog` | Convenience function for Yes/No/Cancel confirmation dialogs with customizable button text, layouts, and keyboard shortcuts. Can show an object (hashtable, ordered dictionary or PSCustomObject) as read-only properties above the question (`-InputObject`, `-InputObjectHeader`). |
 | `Find-Object` | Dynamic interactive search dialog with real-time filtering, paginated results, single/multi-select modes, and confirmation support. |
 | `Edit-Hashtable` | Interactive dialog for editing hashtable values with labeled textboxes for each key-value pair. |
 | `Connect-CLIDialogPSSession` | Connects to a remote computer via PSSession with interactive credential dialog, automatic retry on failure, and credential-aware error handling (clears credentials on authentication errors). |
@@ -110,8 +110,8 @@ Both the per-object menu and the displayed property list can be assembled from d
 
 | Function | Description |
 |---|---|
-| `Register-CLIMenuButton` / `New-CLIDialogMenuFromRegistry` | Register a menu button (Type, MenuRow, Name, Text, Object, Function, Filter, Order) / build the menu rows for an object. |
-| `Register-CLIObjectProperty` / `Get-CLIObjectPropertyList` | Register a property (Type, Name, Header, Expression, Function, Filter, After/Before/Order, HideIfEmpty, Options; or `-Hide`) / build the ordered property descriptors for an object+view. |
+| `Register-CLIMenuButton` / `New-CLIDialogMenuFromRegistry` | Register a menu button (Type, MenuRow, Name, Text, Object, Function, Filter, Order, Module) / build the menu rows for an object. |
+| `Register-CLIObjectProperty` / `Get-CLIObjectPropertyList` | Register a property (Type, Name, Header, Expression, Function, Filter, After/Before/Order, HideIfEmpty, Options, Module; or `-Hide`) / build the ordered property descriptors for an object+view. |
 | `Register-CLIMenuTypeAlias` / `Resolve-CLIMenuType` | Declare that a concrete type *is also* a generic token (e.g. `ADComputer` → `Computer`) / resolve an object's ordered type tokens (specific → generic → `*`). |
 | `Clear-CLIMenuRegistry` / `Clear-CLIPropertyRegistry` | Reset a registry (reload-safe; registration also auto-initialises and replaces same `(Type, Name)` in place). |
 | `Unregister-CLIModule` | Remove every button, property and type alias a module registered (each registration records its calling module), restoring the entries it had replaced. Call before `Remove-Module` to unload a module's UI at runtime. |
